@@ -51,6 +51,8 @@ An interactive banking demo that shows how databases power **OLTP**, **OLAP**, a
 
 ### Step 1 — Clone the Repo
 
+On your host, open Bash or PowerShell in the parent directory where you want the checkout.
+
 ```bash
 git clone https://github.com/Azure-Samples/agentic-app-with-fabric.git
 cd agentic-app-with-fabric
@@ -76,6 +78,8 @@ Press enter and you will see below, which means now you are in the container:
 
 ### Step 3 — Log in to Azure
 
+From here on, run commands in Bash inside the VS Code dev container, starting at the repository root.
+
 ```bash
 az login
 ```
@@ -96,7 +100,7 @@ of discovering them halfway through a 10-minute deployment.
 **First, set your target region in `backend/.env`** (single source of truth used
 by all scripts):
 
-```bash
+```dotenv
 # backend/.env
 AZURE_REGION="swedencentral"            # or eastus2, westeurope, etc.
 AZURE_RESOURCE_GROUP="agentic-app-with-fabric-rg"
@@ -106,7 +110,7 @@ Both values come pre-populated in `backend/.env.sample` (copied to `.env` by
 the dev container). Edit `AZURE_REGION` to match where you want your Fabric
 capacity, Cosmos DB, and Azure OpenAI provisioned.
 
-Then run:
+In container Bash at the repository root, run the preflight:
 
 ```bash
 # Reads AZURE_REGION + AZURE_RESOURCE_GROUP from backend/.env
@@ -138,10 +142,6 @@ Exit code `0` = ready, exit code `1` = blocking issues found (suggested fixes pr
 This single command creates the workspace, deploys all Fabric artifacts, creates SQL tables, and populates `backend/.env` with connection strings automatically.
 
 ```bash
-# Windows:
-python scripts/setup_workspace.py --workspace-name "AgenticBankingApp-{yourinistials}"
-
-# Mac:
 python3 scripts/setup_workspace.py --workspace-name "AgenticBankingApp-{yourinistials}"
 ```
 
@@ -173,10 +173,6 @@ Wait for the script to finish (disregard warnings if you see any), at the end, i
 After `setup_workspace.py` completes, wait a minute or two and run:
 
 ```bash
-# Windows:
-python scripts/finalize_views_and_report.py
-
-# Mac:
 python3 scripts/finalize_views_and_report.py 
 ```
 
@@ -192,12 +188,14 @@ When done, your workspace lineage should look like this:
 
 `setup_workspace.py` already auto-populated some of `backend/.env`. You only need to fill in the **Azure OpenAI** values, **Cosmos DB Endpoint** and **EventHub** connection details.
 
-Open `backend/.env` and set (copy and rename .env.sample template file):
+Edit the existing `backend/.env` in VS Code. Keep the values written during deployment.
 
 #### Azure OpenAI *(required)*
 
+In the Azure portal, open your Azure OpenAI resource and select **Keys and Endpoint**. Copy either key to `AZURE_OPENAI_KEY` and the endpoint to `AZURE_OPENAI_ENDPOINT`. From the resource’s model deployments, copy the chat and embedding deployment names into the corresponding assignments below.
+
 ```dotenv
-AZURE_OPENAI_KEY= Your API key for the Azure OpenAI service. You can find this in the Azure Portal by navigating to your Azure OpenAI resource and selecting Keys and Endpoint.
+AZURE_OPENAI_KEY="<your API key>"
 AZURE_OPENAI_ENDPOINT="https://<your-resource>.openai.azure.com/"
 AZURE_OPENAI_DEPLOYMENT="<your chat model name, e.g. gpt-4o-mini>"
 AZURE_OPENAI_EMBEDDING_DEPLOYMENT="text-embedding-ada-002"
@@ -207,8 +205,14 @@ AZURE_OPENAI_EMBEDDING_DEPLOYMENT="text-embedding-ada-002"
 
 #### Microsoft Fabric Cosmos DB
 
+In your Fabric workspace, open **agentic_cosmos_db**, select **Settings**, then **Connection**. Copy **Endpoint for Cosmos DB NoSQL database** into `COSMOS_DB_ENDPOINT` in `backend/.env`.
+
+![Connection tab showing the Cosmos DB endpoint field with its value redacted](assets/fabric-cosmos-connection.png)
+
+Screenshot adapted from [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/database/cosmos-db/how-to-authenticate).
+
 ```dotenv
-COSMOS_DB_ENDPOINT= You can find this in your Fabric workspace by navigating to the Cosmos DB artifact in your workspace, clicking the "settings" -> "Connection" tab and copy the endpoint string.
+COSMOS_DB_ENDPOINT="<your Cosmos DB endpoint>"
 ```
 
 #### EventHub Connection *(required for real-time monitoring)*
@@ -218,19 +222,18 @@ In your Fabric workspace, open the **agentic_stream** Eventstream → click **Cu
 ![eventstream](assets/eventstream_lineage.png)
 ![eventstream sas](assets/sas_key.png)
 
-Copy the two values into `.env`:
+In `backend/.env`, set `FABRIC_EVENT_HUB_NAME` to **Event hub name**. Reveal **Connection string-primary key** with the eye button and copy the entire string into `FABRIC_EVENT_HUB_PRIMARY_KEY`.
 
 ```dotenv
 FABRIC_EVENT_HUB_NAME="<Event hub name>"
 FABRIC_EVENT_HUB_PRIMARY_KEY="<Connection string-primary key>"
-NOTE: first click on the eye button near "Connection string-primary key" to reveal the value, then copy the value
 ```
 
 #### Auto-populated Variables *(no action needed)*
 
 The following were written to `.env` automatically by the deployment script:
 
-```dotenv
+```text
 FABRIC_SQL_CONNECTION_URL_AGENTIC   # SQL Database connection string
 FABRIC_DATA_AGENT_SERVER_URL        # Data Agent MCP endpoint
 FABRIC_DATA_AGENT_TOOL_NAME         # Data Agent tool name
@@ -242,17 +245,12 @@ COSMOS_DB_DATABASE_NAME             # Set to "agentic_cosmos_db"
 
 ### Step 8 — Run the App
 
-Open **two terminal windows** (both with the virtual environment activated and after `az login`):
+After `az login`, open two Bash terminals in the VS Code dev container. Start both at the repository root with the virtual environment active. Leave Terminal 2 at the root.
 
 **Terminal 1 — Backend**
 
 ```bash
 cd backend
-
-# Windows
-python launcher.py
-
-# Mac
 python3 launcher.py
 ```
 
